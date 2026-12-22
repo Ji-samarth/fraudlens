@@ -55,7 +55,7 @@ def logistic(train):
     return candidates[max(candidates)]
 
 
-def main():
+def main(export=None):
     data = history(add_frauds(*generate_dataset(1000, 5000, 60)))
     train = data[data.day < 40]
     test = data[data.day >= 40].copy()
@@ -66,6 +66,8 @@ def main():
             max_iter=60, max_leaf_nodes=10, early_stopping=False, random_state=42)
         model.fit(features(train)[columns], train.fraud)
         test['score'] = model.predict_proba(features(test)[columns])[:, 1]
+        if export:
+            export(name, test)
         print(name, 'AP', round(average_precision_score(test.fraud, test.score), 4))
         for k in (10, 20, 50):
             reviewed = queue(test, k)

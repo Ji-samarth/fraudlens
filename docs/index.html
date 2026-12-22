@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FraudLens · Review simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#132940;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#10263b;color:white}nav,main{width:min(1160px,93%);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:19px 0}nav b{font-size:21px;letter-spacing:-.8px}nav b:before{content:'◈';margin-right:10px;color:#69e3c9}a{color:inherit}nav a{font-size:14px}
+main{padding:34px 0}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,38px);letter-spacing:-1.5px}h2{font-size:18px;letter-spacing:-.4px}
+p,small,label{color:#52657a;font-size:14px}small{display:block}strong{display:block;font-size:29px;letter-spacing:-1px}
+.tag{color:#056957;background:#def4ed;padding:6px 12px;border-radius:7px;font-weight:600;font-size:13px}
+section,article{background:white;border:1px solid #dbe2ea;border-radius:15px;padding:22px;min-width:0}
+.grid,section{margin-top:16px}.grid{display:grid;gap:16px;grid-template-columns:1.5fr 1fr}.stats{grid-template-columns:repeat(4,1fr)}
+.controls{display:grid;grid-template-columns:1fr 2fr;gap:32px;align-items:center;margin-top:24px}
+select,input,button{font:inherit;color:inherit;max-width:100%;accent-color:#008472}select,input[type=search]{background:white;border:1px solid #b9c7d6;border-radius:7px;padding:9px;width:100%;margin-top:6px;color:#14283a}
+input[type=range]{width:100%;cursor:pointer}output{font-weight:bold;color:#007164}
+svg{width:100%;display:block;margin-top:14px}svg text{font:13px system-ui;fill:#54677c}
+#matrix{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:18px 0}
+#matrix div{padding:15px;background:#eff3f8;border-radius:8px}
+#matrix div:first-child,.stats article:first-child{background:#08685d;color:white}
+#matrix div:nth-child(3){background:#ffefe3;color:#984416}
+.stats article:first-child small{color:#defff7}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}td,th{padding:11px 6px;border-bottom:1px solid #e4ebf1}th{color:#53657b;font-weight:500}th:first-child,td:first-child{text-align:left}
+.active{background:#e2f6ee}.scroll{overflow:auto;margin-top:10px}
+button{cursor:pointer;background:#edf3f7;border:0;padding:7px 10px;border-radius:6px;font-weight:600}
+#details{padding:18px;border-left:4px solid #08796d;margin-top:16px;background:#f4f8fa}
+footer{margin-top:25px}summary{cursor:pointer;font-weight:bold}details p{margin:12px 0}
+@media(max-width:800px){.grid,.controls{grid-template-columns:1fr;gap:12px}.stats{grid-template-columns:1fr 1fr}section,article{padding:15px}strong{font-size:24px}main{padding-top:22px}svg text{font-size:17px}}
+</style>
+<header><nav><b>FraudLens</b><a href="https://github.com/Ji-samarth/fraudlens">Source & methodology ↗</a></nav></header>
+<main>
+<div class="row"><h1>Review capacity lab</h1><span class="tag">Synthetic transactions</span></div>
+<p>113,798 transactions · 37,973 held out over 20 days · 931 frauds (2.45% of holdout)</p>
+<section class="controls">
+<label>Ranking model<select id="model"><option value="History">Boosting + history</option><option value="Amount">Boosting · amount only</option><option>Logistic</option></select></label>
+<label><span class="row">Daily review limit <output id="count"></output></span><input type="range" id="limit" min="1" max="100" value="20"><span class="row">1 review <span>100 reviews</span></span></label>
+</section>
+<div class="grid stats" id="stats" aria-live="polite"></div>
+<div class="grid">
+<article><h2>Fraud captured by capacity</h2><p id="gain"></p><div id="capacity"></div><small>Daily review slots · number of frauds detected over 20 days</small></article>
+<article><h2>Review outcomes</h2><p>Queue decision vs. simulated label</p><div id="matrix"></div><small>Reviewed above · outside the queue below</small></article>
+</div>
+<div class="grid">
+<article><h2>Model comparison</h2><p>Same holdout and daily limit for every model</p><div class="scroll"><table><thead><tr><th>Model</th><th>Detected</th><th>Precision</th><th>Recall</th><th>AP</th></tr></thead><tbody id="compare"></tbody></table></div></article>
+<article><h2>Fraud distribution</h2><p>Actual frauds by day · highlighted portion caught</p><div id="distribution"></div></article>
+</div>
+<div class="grid">
+<article><h2>Precision vs. recall</h2><p>Precision on the vertical axis · recall on the horizontal axis</p><div id="curve"></div></article>
+<article><h2>Reading the scores</h2><details open><summary>Why does average precision stay fixed?</summary><p>Average precision (AP) measures ranking across all score thresholds. The slider changes the daily queue, leaving the raw scores and AP unchanged. The plot samples global thresholds, so the daily policy may fall off this curve.</p></details>
+<details><summary>How does history help?</summary><p>The two history models use amount, the customer’s mean strictly before this second, and amount divided by one plus that mean. The simulator multiplies some fraudulent amounts by five, making unusual spending especially informative. Correlated features make isolated feature rankings difficult to interpret.</p></details>
+<details><summary>Could this run in real time?</summary><p>This simulation ranks completed days. A live service would need streaming history, delayed-label evaluation and a different review policy. These scores are uncalibrated and should never decide real payments.</p></details></article>
+</div>
+<section><h2>Inspect the review queue</h2><p>Highest scores first. Select a transaction to inspect its inputs and simulated outcome.</p>
+<div class="grid"><label>Search by transaction ID<input id="search" type="search" placeholder="All reviewed transactions"></label><label>Outcome<select id="filter"><option>All</option><option>Fraud</option><option>False positive</option></select></label></div>
+<div id="details" aria-live="polite"></div>
+<div class="scroll"><table><thead><tr><th>Transaction</th><th>Day</th><th>Amount</th><th>Score</th><th>Daily rank</th><th>Outcome</th></tr></thead><tbody id="list"></tbody></table></div>
+<div class="row"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div></section>
+<footer><small>Fraud Detection Handbook simulator · One seed and one temporal split · All calculations run locally in your browser.</small></footer>
+</main>
+<script src="data.js"></script><script src="app.js"></script></html>

@@ -1,6 +1,30 @@
 # FraudLens | What can 20 reviews per day catch?
 
-An AI-assisted benchmark prepared with OpenAI Codex. The transaction simulator comes from the [Fraud Detection Handbook, chapter 3](https://github.com/Fraud-Detection-Handbook/fraud-detection-handbook/blob/main/Chapter_3_GettingStarted/SimulatedDataset.ipynb) by Yann-Aël Le Borgne, Wissam Siblini, Bertrand Lebichot and Gianluca Bontempi. The adapted simulator, SQL experiment and tests are distributed here under GPLv3. See LICENSE and simulator.py for changes.
+FraudLens ranks simulated transactions for a limited daily review queue. Adding SQL spending history to gradient boosting caught 370 instead of 318 frauds in 400 reviews. Run the experiment below to compare three models across review budgets.
+
+**113,798 synthetic transactions · 92.5% review precision · 39.74% recall**
+
+![CI](https://github.com/Ji-samarth/fraudlens/actions/workflows/tests.yml/badge.svg)
+
+![Dashboard](assets/review.png)
+
+[Mobile screenshot](assets/mobile.png)
+
+## Explore the dashboard
+
+Open `docs/index.html` directly. Change the daily limit from 1 to 100, compare the three models, then filter false positives and inspect the individual transactions. The outcomes matrix treats a review as a positive prediction. The precision–recall chart samples global thresholds. AP uses every threshold.
+
+```mermaid
+flowchart LR
+    A[Handbook simulator] --> B[SQLite history]
+    B --> C[40 training days]
+    B --> D[20 evaluation days]
+    C --> E[Fit models]
+    E --> F[Score holdout]
+    D --> F
+    F --> G[Static export]
+    G --> H[Browser dashboard]
+```
 
 ## Reproduce with Python 3.11 on macOS or Linux
 
@@ -29,7 +53,7 @@ Rank each completed day's transactions and take the highest 20 scores, breaking 
 
 `Handbook simulator → SQLite customer history → temporal split → scores → daily top k`
 
-The Handbook supplies synthetic profiles and fraud scenarios. This AI-assisted experiment adds SQL features, model comparisons, queue tests and the capacity analysis. See [raw output](results.txt). Python 3.11.15 on Apple Silicon reproduced the original two-model results twice.
+The Handbook supplies synthetic profiles and fraud scenarios. This experiment adds SQL features, model comparisons, queue tests and the capacity analysis. See [raw output](results.txt). Python 3.11.15 on Apple Silicon reproduced the original two-model results twice.
 
 | Daily slots | Reviews | Amount hits | History hits | History precision | History recall | History missed | Logistic hits |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -37,14 +61,19 @@ The Handbook supplies synthetic profiles and fraud scenarios. This AI-assisted e
 |20|400|318|370|92.50%|39.74%|561|357|
 |50|1000|380|467|46.70%|50.16%|464|438|
 
-**Figure 1. Fraud captured with history** (one block ≈ 20 transactions, out of 931 frauds)
-
-```text
-10/day  ██████████                199
-20/day  ███████████████████       370
-50/day  ███████████████████████   467
-```
+![Review capacity chart](assets/capacity.png)
 
 Moving from 20 to 50 reviews per day found 97 additional frauds in 600 additional reviews. A staffing decision would require loss amounts, intervention effectiveness and review costs. Compromised terminals can generate ordinary amounts and escape this feature set.
 
 Logistic regression uses the same history inputs with median imputation and scaling. Fit preprocessing on days 1–30, compare C in {0.1, 1, 10} on days 31–40 by AP, then refit the full pipeline with C=0.1 on days 1–40. Holdout AP was 0.4859. The boosted models handle missing history directly. All models use the same 20 evaluation days. Labels are assumed available at the training cutoff.
+
+## Build and deploy
+
+Run `OMP_NUM_THREADS=1 python dashboard.py` to regenerate `docs/data.js`, then `python -m unittest -v`. The export includes top-100 rows per day per model, daily fraud counts, sampled curves and AP. Scores are rounded after ranking. All data comes from the simulator. The client uses JavaScript and SVG with no server, credentials or external dependencies. Publish the docs directory via GitHub Pages on main.
+
+## Next experiments
+
+Measure variability across seeds and temporal splits, introduce delayed labels, then evaluate cost-weighted queues. Assess correlated history variables together before interpreting feature importance.
+
+## Acknowledgements
+An AI-assisted benchmark prepared with OpenAI Codex. The transaction simulator comes from the [Fraud Detection Handbook, chapter 3](https://github.com/Fraud-Detection-Handbook/fraud-detection-handbook/blob/main/Chapter_3_GettingStarted/SimulatedDataset.ipynb) by Yann-Aël Le Borgne, Wissam Siblini, Bertrand Lebichot and Gianluca Bontempi. The adapted simulator, SQL experiment and tests are distributed here under GPLv3. See LICENSE and simulator.py for changes.
