@@ -1,0 +1,23 @@
+Time to generate customer profiles table: 0.004s
+Time to generate terminal profiles table: 0.0084s
+Time to associate terminals to customers: 0.076s
+Time to generate transactions: 0.82s
+Number of frauds from scenario 1: 56
+Number of frauds from scenario 2: 996
+Number of frauds from scenario 3: 1402
+113798 simulated transactions, 37973 held out, 931 positives
+Amount AP 0.4035
+10/day: 196/200 precision 98.00% recall 21.05% missed 735
+20/day: 318/400 precision 79.50% recall 34.16% missed 613
+50/day: 380/1000 precision 38.00% recall 40.82% missed 551
+History AP 0.5194
+10/day: 199/200 precision 99.50% recall 21.37% missed 732
+20/day: 370/400 precision 92.50% recall 39.74% missed 561
+50/day: 467/1000 precision 46.70% recall 50.16% missed 464
+Validation AP (C=0.1): 0.460433
+Validation AP (C=1): 0.459845
+Validation AP (C=10): 0.459765
+Logistic AP 0.4859
+10/day: 198/200 precision 99.00% recall 21.27% missed 733
+20/day: 357/400 precision 89.25% recall 38.35% missed 574
+50/day: 438/1000 precision 43.80% recall 47.05% missed 493
