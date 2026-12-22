@@ -1,6 +1,6 @@
 # FraudLens | What can 20 reviews per day catch?
 
-FraudLens ranks simulated transactions for a limited daily review queue. Adding SQL spending history to gradient boosting caught 370 instead of 318 frauds in 400 reviews. Run the experiment below to compare three models across review budgets.
+FraudLens ranks simulated transactions for a limited daily review queue. Adding SQL spending history to gradient boosting caught 370 instead of 318 frauds in 400 reviews. [Try the live dashboard](https://ji-samarth.github.io/fraudlens/) to compare three models across review budgets.
 
 **113,798 synthetic transactions · 92.5% review precision · 39.74% recall**
 

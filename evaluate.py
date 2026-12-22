@@ -1,9 +1,12 @@
 """Daily fraud review queue experiment on simulated transactions."""
 import sqlite3
+
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score
-from simulator import generate_dataset, add_frauds
+
+from simulator import add_frauds, generate_dataset
+
 
 def history(tx):
     with sqlite3.connect(':memory:') as db:
@@ -36,9 +39,9 @@ def queue(data, capacity):
 
 def logistic(train):
     """Choose regularization by AP on days 31–40 only."""
-    from sklearn.pipeline import make_pipeline
     from sklearn.impute import SimpleImputer
     from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
     early = train[train.day < 30]
