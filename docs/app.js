@@ -3,19 +3,24 @@ const el = id => document.getElementById(id);
 const put = (id, html) => { el(id).innerHTML = html; };
 const pct = x => (100 * x).toFixed(1) + '%';
 const hits = rows => rows.reduce((n, row) => n + row.fraud, 0);
-const names = {History:'History', Amount:'Amount', Logistic:'Logistic'};
-const colors = {History:'#007c69', Amount:'#5365ca', Logistic:'#be590e'};
+const names = {Network:'Network', Customer:'Customer', History:'History', Amount:'Amount', Logistic:'Logistic'};
+const colors = {Network:'#007c69', Customer:'#8533a3', History:'#a33f47', Amount:'#5365ca', Logistic:'#be590e'};
 const keys = Object.keys(names);
 const chart = content => '<svg aria-hidden="true" viewBox="0 0 540 250">' + content + '</svg>';
 const text = (x,y,t) => '<text x="'+x+'" y="'+y+'" text-anchor="middle">'+t+'</text>';
 const bar = (x,y,w,h,c) => '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+let active, maximum;
 const series = {};
+function loadMode() {
+  active = el('lag').value==='7' ? models.delayed : models;
 for (const key of keys) {
   const counts = Array(101).fill(0);
-  for (const row of models[key].rows) counts[row.rank] += row.fraud;
+  for (const row of active[key].rows) counts[row.rank] += row.fraud;
   series[key] = counts.map((_,i) => [i,counts.slice(0,i+1).reduce((a,b)=>a+b)]);
 }
-const maximum = Math.ceil(Math.max(...keys.map(k=>series[k][100][1]))/100)*100;
+maximum = Math.ceil(Math.max(...keys.map(k=>series[k][100][1]))/100)*100;
+
+}
 
 function draw(curve, limit) {
   const scale = curve ? 1 : maximum;
@@ -28,9 +33,9 @@ function draw(curve, limit) {
       + text(58+t*452,207,curve?pct(t):t*100);
   }
   keys.forEach((key,i)=>{
-    const points = (curve?models[key].curve:series[key]).map(([a,b])=>x(a)+','+y(b)).join(' ');
+    const points = (curve?active[key].curve:series[key]).map(([a,b])=>x(a)+','+y(b)).join(' ');
     svg += '<polyline fill="none" stroke="'+colors[key]+'" stroke-width="2.7" points="'+points+'"/>'
-      + bar(60+i*155,232,22,4,colors[key])+text(128+i*155,239,key);
+      + bar(6+i*108,231,12,4,colors[key])+text(62+i*108,239,key);
   });
   if (!curve) {
     const current = el('model').value;
@@ -48,7 +53,11 @@ function inspect(r) {
   put('details','<b>#'+r.TRANSACTION_ID+' · Day '+r.day+' · '+(r.fraud?'Fraud':'False positive')+'</b>'
     +'<p>Amount '+r.amount.toFixed(2)+' · Earlier mean '+prior+' · Relative amount '+ratio+'×</p>'
     +'<p>Risk score '+r.score.toFixed(5)+' · Ranked '+r.rank+' for review that day. '
-    +(mode==='Amount'?'Only amount informed this score.':'All three inputs inform this score. Relative amount = amount / (1 + earlier mean).')+'</p>');
+    +({
+      Amount:'Only amount informed this score.',
+      Customer:'Uses spending history and mature customer outcomes.',
+      Network:'Uses spending history, mature customer and terminal outcomes and prior terminal degree.'
+    }[mode] || 'Relative amount = amount / (1 + earlier mean).')+'</p>');
 }
 function page() {
   const visible = rows.slice(offset, offset+8);
@@ -63,7 +72,7 @@ function page() {
 function filter() {
   const id = el('search').value.trim().replace(/^#/,'');
   const type = el('filter').selectedIndex;
-  rows = models[el('model').value].rows.filter(r=>r.rank<=+el('limit').value
+  rows = active[el('model').value].rows.filter(r=>r.rank<=+el('limit').value
     && String(r.TRANSACTION_ID).includes(id) && (!type || r.fraud===2-type));
   offset=0;
   page();
@@ -71,7 +80,7 @@ function filter() {
 function update() {
   const k = +el('limit').value;
   const key = el('model').value;
-  const model = models[key];
+  const model = active[key];
   const tp = series[key][k][1], fp = k*20-tp;
   put('count',k+' / day · '+k*20+' reviews');
   put('stats',[['Frauds detected',tp+' / 931'],['Precision',pct(tp/(20*k))],['Recall',pct(tp/931)],['Average precision',model.ap]].map(([a,b])=>'<article><small>'+a+'</small><strong>'+b+'</strong></article>').join(''));
@@ -81,7 +90,7 @@ function update() {
   put('capacity',draw(false,k));
   put('compare',keys.map(m=>{
     const n = series[m][k][1];
-    return '<tr class="'+(m===key?'active':'')+'"><td>'+m+'</td><td>'+n+'</td><td>'+pct(n/(20*k))+'</td><td>'+pct(n/931)+'</td><td>'+models[m].ap+'</td></tr>';
+    return '<tr class="'+(m===key?'active':'')+'"><td>'+m+'</td><td>'+n+'</td><td>'+pct(n/(20*k))+'</td><td>'+pct(n/931)+'</td><td>'+active[m].ap+'</td></tr>';
   }).join(''));
   const h = 179 / Math.max(...model.daily);
   put('distribution',chart(model.daily.map((total,i)=>{
@@ -89,11 +98,46 @@ function update() {
     const x = 10+i*26;
     return '<g><title>Day '+(41+i)+': '+n+' of '+total+' caught</title>'+bar(x,208-h*total,20,h*total,'#dbe4ec')+bar(x,208-h*n,20,h*n,colors[key])+text(x+10,201-h*total,total)+(i%4===0?text(x+12,235,41+i):'')+'</g>';
   }).join('')));
+  put('scenario',model.scenarios.map((total,i)=>{
+    const count=model.rows.filter(r=>r.rank<=k && r.scenario===i+1).length;
+    const title=['Above 220','Compromised terminal','Compromised customer'][i];
+    return '<div class="row"><b>'+title+'</b><span>'+count+' / '+total+' · '+pct(count/total)+'</span></div>'
+      +'<progress aria-label="'+title+'" value="'+count+'" max="'+total+'"></progress>';
+  }).join(''));
+  economics();
   filter();
+}
+
+function economics() {
+  const k=+el('limit').value;
+  const selected=active[el('model').value].rows.filter(r=>r.rank<=k);
+  const exposure=selected.reduce((n,r)=>n+r.amount*r.fraud,0);
+  const cost=5*selected.length+10*(selected.length-hits(selected));
+  const rate=+el('recovery').value;
+  put('utility', Math.round(exposure*rate/100-cost).toLocaleString()+' net units');
+  put('rate',rate+'%');
+  put('economics','Detected amount '+exposure.toFixed(2)+' × '+rate+'% − '+cost+' in costs. Each review costs 5 units, plus 10 for a false positive. This estimate leaves the ranking unchanged.');
+}
+
+function research() {
+  const [condition,lag]=el('condition').value.split(':');
+  const data=models.study.filter(r=>r.case===condition && r.lag===lag);
+  put('research',data.map(r=>'<tr class="'+(r.model==='Network'?'active':'')+'"><td>'+r.model+'</td><td>'
+    +(+r.hits).toFixed(1)+'</td><td>'+(+r.hits_sd).toFixed(1)+'</td><td>'+pct(r.precision)
+    +'</td><td>'+pct(r.recall)+'</td><td>'+(+r.ap).toFixed(3)+'</td><td>'+Math.round(r.utility).toLocaleString()+'</td></tr>').join(''));
+  const best=field=>data.reduce((a,b)=>+a[field]>+b[field]?a:b).model;
+  put('finding','Highest mean detections: '+best('hits')+'. Highest average precision: '+best('ap')+'. Highest mean utility: '+best('utility')+'.');
 }
 el('prev').onclick=()=>{offset-=8;page();};
 el('next').onclick=()=>{offset+=8;page();};
 for (const id of ['limit','model']) el(id).oninput=update;
 for (const id of ['search','filter']) el(id).oninput=filter;
-put('curve',draw(true));
-update();
+el('lag').onchange=()=>{
+  loadMode();
+  put('curve',draw(true));
+  update();
+};
+el('recovery').oninput=economics;
+el('condition').onchange=research;
+el('lag').onchange();
+research();

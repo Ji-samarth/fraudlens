@@ -1,5 +1,6 @@
 # Adapted 2026-12-22 from Fraud Detection Handbook, chapter 3. GPLv3.
 # https://github.com/Fraud-Detection-Handbook/fraud-detection-handbook/blob/main/Chapter_3_GettingStarted/SimulatedDataset.ipynb
+# Added optional seeded simulations, amount and terminal stress tests.
 # Extracted functions, replaced groupby.apply with row iteration for pandas compatibility.
 import random
 import time
@@ -77,12 +78,12 @@ def get_list_terminals_within_radius(customer_profile, x_y_terminals, r):
     return available_terminals
     
 
-def generate_transactions_table(customer_profile, start_date = "2018-04-01", nb_days = 10):
+def generate_transactions_table(customer_profile, start_date = "2018-04-01", nb_days = 10, offset=0):
     
     customer_transactions = []
     
-    random.seed(int(customer_profile.CUSTOMER_ID))
-    np.random.seed(int(customer_profile.CUSTOMER_ID))
+    random.seed(int(customer_profile.CUSTOMER_ID) + offset)
+    np.random.seed(int(customer_profile.CUSTOMER_ID) + offset)
     
     # For all days
     for day in range(nb_days):
@@ -129,14 +130,15 @@ def generate_transactions_table(customer_profile, start_date = "2018-04-01", nb_
     
     
 
-def generate_dataset(n_customers = 10000, n_terminals = 1000000, nb_days=90, start_date="2018-04-01", r=5):
+def generate_dataset(n_customers = 10000, n_terminals = 1000000, nb_days=90, start_date="2018-04-01", r=5, seed=0):
+    base = 100_000 * seed
     
     start_time=time.time()
-    customer_profiles_table = generate_customer_profiles_table(n_customers, random_state = 0)
+    customer_profiles_table = generate_customer_profiles_table(n_customers, random_state = base)
     print(f"Time to generate customer profiles table: {time.time()-start_time:.2}s")
     
     start_time=time.time()
-    terminal_profiles_table = generate_terminal_profiles_table(n_terminals, random_state = 1)
+    terminal_profiles_table = generate_terminal_profiles_table(n_terminals, random_state = base + 1)
     print(f"Time to generate terminal profiles table: {time.time()-start_time:.2}s")
     
     start_time=time.time()
@@ -148,7 +150,10 @@ def generate_dataset(n_customers = 10000, n_terminals = 1000000, nb_days=90, sta
     print(f"Time to associate terminals to customers: {time.time()-start_time:.2}s")
     
     start_time=time.time()
-    transactions_df=pd.concat([generate_transactions_table(row, nb_days=nb_days) for row in customer_profiles_table.itertuples()], ignore_index=True)
+    offset = base + 1000 if seed else 0
+    frames = (generate_transactions_table(row, nb_days=nb_days, offset=offset)
+              for row in customer_profiles_table.itertuples())
+    transactions_df = pd.concat([frame for frame in frames if len(frame)], ignore_index=True)
     # With Pandarallel
     #transactions_df=customer_profiles_table.groupby('CUSTOMER_ID').parallel_apply(lambda x : generate_transactions_table(x.iloc[0], nb_days=nb_days)).reset_index(drop=True)
     print(f"Time to generate transactions: {time.time()-start_time:.2}s")
@@ -164,7 +169,8 @@ def generate_dataset(n_customers = 10000, n_terminals = 1000000, nb_days=90, sta
     return (customer_profiles_table, terminal_profiles_table, transactions_df)
     
 
-def add_frauds(customer_profiles_table, terminal_profiles_table, transactions_df):
+def add_frauds(customer_profiles_table, terminal_profiles_table, transactions_df, *, seed=0, multiplier=5, surge=False):
+    base = 100_000 * seed
     
     # By default, all transactions are genuine
     transactions_df['TX_FRAUD']=0
@@ -179,7 +185,10 @@ def add_frauds(customer_profiles_table, terminal_profiles_table, transactions_df
     # Scenario 2
     for day in range(transactions_df.TX_TIME_DAYS.max()):
         
-        compromised_terminals = terminal_profiles_table.TERMINAL_ID.sample(n=2, random_state=day)
+        compromised_terminals = terminal_profiles_table.TERMINAL_ID.sample(
+            n=4 if surge and day >= 40 else 2,
+            random_state=base + 3000 + day if seed else day,
+        )
         
         compromised_transactions=transactions_df[(transactions_df.TX_TIME_DAYS>=day) & 
                                                     (transactions_df.TX_TIME_DAYS<day+28) & 
@@ -194,7 +203,7 @@ def add_frauds(customer_profiles_table, terminal_profiles_table, transactions_df
     # Scenario 3
     for day in range(transactions_df.TX_TIME_DAYS.max()):
         
-        compromised_customers = customer_profiles_table.CUSTOMER_ID.sample(n=3, random_state=day).values
+        compromised_customers = customer_profiles_table.CUSTOMER_ID.sample(n=3, random_state=base + 4000 + day if seed else day).values
         
         compromised_transactions=transactions_df[(transactions_df.TX_TIME_DAYS>=day) & 
                                                     (transactions_df.TX_TIME_DAYS<day+14) & 
@@ -203,10 +212,10 @@ def add_frauds(customer_profiles_table, terminal_profiles_table, transactions_df
         nb_compromised_transactions=len(compromised_transactions)
         
         
-        random.seed(day)
+        random.seed(base + 5000 + day if seed else day)
         index_fauds = random.sample(list(compromised_transactions.index.values),k=int(nb_compromised_transactions/3))
         
-        transactions_df.loc[index_fauds,'TX_AMOUNT']=transactions_df.loc[index_fauds,'TX_AMOUNT']*5
+        transactions_df.loc[index_fauds,'TX_AMOUNT']=transactions_df.loc[index_fauds,'TX_AMOUNT']*multiplier
         transactions_df.loc[index_fauds,'TX_FRAUD']=1
         transactions_df.loc[index_fauds,'TX_FRAUD_SCENARIO']=3
         

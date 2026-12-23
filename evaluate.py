@@ -37,19 +37,23 @@ def queue(data, capacity):
     return ranked.groupby('day').head(capacity)
 
 
-def logistic(train):
-    """Choose regularization by AP on days 31–40 only."""
+def fixed_logistic(c):
     from sklearn.impute import SimpleImputer
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
+    return make_pipeline(SimpleImputer(strategy='median'), StandardScaler(),
+                         LogisticRegression(C=c, max_iter=500))
+
+
+def logistic(train):
+    """Choose regularization by AP on days 31–40 only."""
     early = train[train.day < 30]
     valid = train[train.day >= 30]
     candidates = {}
     for c in (0.1, 1, 10):
-        model = make_pipeline(SimpleImputer(strategy='median'), StandardScaler(),
-                              LogisticRegression(C=c, max_iter=500))
+        model = fixed_logistic(c)
         model.fit(features(early), early.fraud)
         scores = model.predict_proba(features(valid))[:, 1]
         ap = average_precision_score(valid.fraud, scores)

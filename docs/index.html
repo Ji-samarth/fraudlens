@@ -10,7 +10,7 @@ p,small,label{color:#52657a;font-size:14px}small{display:block}strong{display:bl
 .tag{color:#056957;background:#def4ed;padding:6px 12px;border-radius:7px;font-weight:600;font-size:13px}
 section,article{background:white;border:1px solid #dbe2ea;border-radius:15px;padding:22px;min-width:0}
 .grid,section{margin-top:16px}.grid{display:grid;gap:16px;grid-template-columns:1.5fr 1fr}.stats{grid-template-columns:repeat(4,1fr)}
-.controls{display:grid;grid-template-columns:1fr 2fr;gap:32px;align-items:center;margin-top:24px}
+.controls{display:grid;grid-template-columns:1fr 1fr 2fr;gap:24px;align-items:center;margin-top:24px}
 select,input,button{font:inherit;color:inherit;max-width:100%;accent-color:#008472}select,input[type=search]{background:white;border:1px solid #b9c7d6;border-radius:7px;padding:9px;width:100%;margin-top:6px;color:#14283a}
 input[type=range]{width:100%;cursor:pointer}output{font-weight:bold;color:#007164}
 svg{width:100%;display:block;margin-top:14px}svg text{font:13px system-ui;fill:#54677c}
@@ -23,15 +23,21 @@ table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}td,th{
 .active{background:#e2f6ee}.scroll{overflow:auto;margin-top:10px}
 button{cursor:pointer;background:#edf3f7;border:0;padding:7px 10px;border-radius:6px;font-weight:600}
 #details{padding:18px;border-left:4px solid #08796d;margin-top:16px;background:#f4f8fa}
-footer{margin-top:25px}summary{cursor:pointer;font-weight:bold}details p{margin:12px 0}
+footer{margin-top:25px}.meters{margin-top:16px}.meters progress{width:100%;accent-color:#08796d;height:16px}
+.research{background:#10263b;color:#fff}
+.research p,.research th,.research label{color:#c4d7e3}.research .active{background:#214966}
+.research td,.research th{border-color:#446078}
+.research select{max-width:100%;margin:0}.research h2{font-size:22px}
+summary{cursor:pointer;font-weight:bold}details p{margin:12px 0}
 @media(max-width:800px){.grid,.controls{grid-template-columns:1fr;gap:12px}.stats{grid-template-columns:1fr 1fr}section,article{padding:15px}strong{font-size:24px}main{padding-top:22px}svg text{font-size:17px}}
 </style>
 <header><nav><b>FraudLens</b><a href="https://github.com/Ji-samarth/fraudlens">Source & methodology ↗</a></nav></header>
 <main>
 <div class="row"><h1>Review capacity lab</h1><span class="tag">Synthetic transactions</span></div>
-<p>113,798 transactions · 37,973 held out over 20 days · 931 frauds (2.45% of holdout)</p>
+<p>Seed 0 · 113,798 transactions · 37,973 held out over 20 days · 931 frauds (2.45% of holdout)</p>
 <section class="controls">
-<label>Ranking model<select id="model"><option value="History">Boosting + history</option><option value="Amount">Boosting · amount only</option><option>Logistic</option></select></label>
+<label>Ranking model<select id="model"><option value="Network">Customer + terminal</option><option value="Customer">Customer outcomes</option><option value="History">Boosting + history</option><option value="Amount">Boosting · amount only</option><option>Logistic</option></select></label>
+<label>Label availability<select id="lag"><option value="7">7 full days later</option><option value="0">Next day</option></select></label>
 <label><span class="row">Daily review limit <output id="count"></output></span><input type="range" id="limit" min="1" max="100" value="20"><span class="row">1 review <span>100 reviews</span></span></label>
 </section>
 <div class="grid stats" id="stats" aria-live="polite"></div>
@@ -44,9 +50,16 @@ footer{margin-top:25px}summary{cursor:pointer;font-weight:bold}details p{margin:
 <article><h2>Fraud distribution</h2><p>Actual frauds by day · highlighted portion caught</p><div id="distribution"></div></article>
 </div>
 <div class="grid">
+<article><h2>Recall by fraud scenario</h2><p>How much of each type reaches the queue? Overlapping cases use the final assigned scenario.</p><div id="scenario" class="meters"></div></article>
+<article><h2>What is a review worth?</h2><p>Illustrative units · no currency or observed recovery data</p><strong id="utility"></strong>
+<label>Recovery on detected fraud <output id="rate"></output><input type="range" id="recovery" min="0" max="100" value="50"></label>
+<p id="economics"></p></article>
+</div>
+<div class="grid">
 <article><h2>Precision vs. recall</h2><p>Precision on the vertical axis · recall on the horizontal axis</p><div id="curve"></div></article>
 <article><h2>Reading the scores</h2><details open><summary>Why does average precision stay fixed?</summary><p>Average precision (AP) measures ranking across all score thresholds. The slider changes the daily queue, leaving the raw scores and AP unchanged. The plot samples global thresholds, so the daily policy may fall off this curve.</p></details>
-<details><summary>How does history help?</summary><p>The two history models use amount, the customer’s mean strictly before this second, and amount divided by one plus that mean. The simulator multiplies some fraudulent amounts by five, making unusual spending especially informative. Correlated features make isolated feature rankings difficult to interpret.</p></details>
+<details><summary>How does history help?</summary><p>All models except amount-only use amount, the customer’s mean strictly before this second, and amount divided by one plus that mean. The simulator multiplies some fraudulent amounts by five, making unusual spending especially informative. Correlated features make isolated feature rankings difficult to interpret.</p></details>
+<details><summary>What does Network know?</summary><p>Customer adds 14 days of known fraud and transaction counts. Network adds the same for the terminal, plus its distinct customers through yesterday. A seven-day delay hides the last seven complete days of labels in both fitting and features. All models freeze their weights before day 41.</p></details>
 <details><summary>Could this run in real time?</summary><p>This simulation ranks completed days. A live service would need streaming history, delayed-label evaluation and a different review policy. These scores are uncalibrated and should never decide real payments.</p></details></article>
 </div>
 <section><h2>Inspect the review queue</h2><p>Highest scores first. Select a transaction to inspect its inputs and simulated outcome.</p>
@@ -54,6 +67,14 @@ footer{margin-top:25px}summary{cursor:pointer;font-weight:bold}details p{margin:
 <div id="details" aria-live="polite"></div>
 <div class="scroll"><table><thead><tr><th>Transaction</th><th>Day</th><th>Amount</th><th>Score</th><th>Daily rank</th><th>Outcome</th></tr></thead><tbody id="list"></tbody></table></div>
 <div class="row"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div></section>
-<footer><small>Fraud Detection Handbook simulator · One seed and one temporal split · All calculations run locally in your browser.</small></footer>
+<section class="research">
+<div class="row"><h2>Does the result hold across simulations?</h2>
+<label>Independent evaluation
+<select id="condition"><option value="standard:7">Standard · 7-day delay</option><option value="standard:0">Standard · next day</option><option value="no_multiplier:7">No amount spike · 7-day delay</option><option value="terminal_surge:7">Terminal surge · 7-day delay</option></select></label></div>
+<p>Separate from the controls above · 10 seeds · 3 expanding folds each · fixed 20 reviews/day for 30 days</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Mean hits / 600</th><th>Hits SD</th><th>Precision</th><th>Recall</th><th>AP</th><th>Mean utility</th></tr></thead><tbody id="research"></tbody></table></div>
+<p id="finding"></p><p>Utility assumes 50% recovery, 5 units per review and 10 per false positive. Means across seeds. Standard deviation measures variation across simulations. <a href="https://github.com/Ji-samarth/fraudlens/blob/main/PROTOCOL.md">Evaluation design ↗</a></p>
+</section>
+<footer><small>Fraud Detection Handbook simulator · Model scores computed offline · No real transaction data</small></footer>
 </main>
 <script src="data.js"></script><script src="app.js"></script></html>

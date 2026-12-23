@@ -13,3 +13,6 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest -v
       - run: OMP_NUM_THREADS=1 python evaluate.py
+      - run: node --check docs/app.js
+      - run: OMP_NUM_THREADS=1 python dashboard.py
+      - run: python -m unittest -v
