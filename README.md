@@ -17,11 +17,11 @@ The interactive example uses seed 0, separate from the ten study seeds. It holds
 1. Start with **Customer + terminal**, seven full days of label delay and 20 daily slots. The queue finds 378 frauds in 400 reviews, but misses 553. With next-day labels it finds 395. All models freeze weights at the beginning of day 41.
 2. Switch to **Boosting + history** with next-day labels to reproduce 370 hits and 92.5% precision. Raise the limit to 50, filter false positives and inspect the earlier spending mean.
 3. Change the recovery slider to see why the largest catch count can lose on value. The slider leaves the ranking unchanged.
+4. Use the independent evaluation at the bottom to compare models after removing artificial amount spikes or increasing terminal compromises.
 
-## What if the objective is the value at risk?
+## What if we prioritize the fraud amount reviewed?
 
 A [separate experiment](VALUE.md) on ten additional streams held the model and review budget fixed. Ranking by a value proxy instead of model score raised the mean share of synthetic fraud amount reviewed from **70.89% to 76.28%**, at the expense of 7.2 fewer detections per 600 reviews. [Reprice the queues](https://ji-samarth.github.io/fraudlens/value.html) to see how the result depends on assumed recovery and false-alarm costs. These figures describe synthetic data, with no observed financial savings.
-4. Use the independent evaluation at the bottom to compare models after removing artificial amount spikes or increasing terminal compromises.
 
 ```mermaid
 flowchart LR
@@ -90,6 +90,7 @@ Network increases terminal recall but 92.62% of terminal cases remain undetected
     python -m unittest -v
     OMP_NUM_THREADS=1 python evaluate.py
     OMP_NUM_THREADS=1 python study.py
+    OMP_NUM_THREADS=1 python value_policy.py
     OMP_NUM_THREADS=1 python dashboard.py
     python -m unittest -v
 

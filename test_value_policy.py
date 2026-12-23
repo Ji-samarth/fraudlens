@@ -51,3 +51,11 @@ class ValuePolicyTests(unittest.TestCase):
         totals = folds.groupby(["seed", "policy"], as_index=False).sum()
         pd.testing.assert_frame_equal(public, totals[public.columns], atol=1e-6)
         self.assertTrue((public.reviews == 600).all())
+
+    def test_repricing_same_queues(self):
+        from value_policy import compare
+
+        folds = pd.read_csv("results/value_folds.csv")
+        expected = pd.read_csv("results/value_sensitivity.csv")
+        self.assertEqual(len(expected), 9)
+        pd.testing.assert_frame_equal(compare(folds), expected, atol=0.000051, rtol=0)
