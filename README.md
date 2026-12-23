@@ -2,7 +2,7 @@
 
 FraudLens compares how a fixed review team should prioritize synthetic transactions when confirmed fraud labels arrive late. Across 10 simulations with a seven-day delay, adding customer and terminal signals raised mean average precision from **0.497 to 0.681** and caught **10 more frauds per 600 reviews** than spending history alone. A customer-only extension caught slightly more than either model at this budget.
 
-**[Try the review lab](https://ji-samarth.github.io/fraudlens/)** · [Study protocol](PROTOCOL.md) · [480 model fits](results/folds.csv) · [Aggregate results](results/summary.csv)
+**[Try the review lab](https://ji-samarth.github.io/fraudlens/)** · [Compare ranking policies](https://ji-samarth.github.io/fraudlens/value.html) · [Study protocol](PROTOCOL.md) · [480 model fits](results/folds.csv) · [Aggregate results](results/summary.csv)
 
 ![CI](https://github.com/Ji-samarth/fraudlens/actions/workflows/tests.yml/badge.svg)
 
@@ -17,6 +17,10 @@ The interactive example uses seed 0, separate from the ten study seeds. It holds
 1. Start with **Customer + terminal**, seven full days of label delay and 20 daily slots. The queue finds 378 frauds in 400 reviews, but misses 553. With next-day labels it finds 395. All models freeze weights at the beginning of day 41.
 2. Switch to **Boosting + history** with next-day labels to reproduce 370 hits and 92.5% precision. Raise the limit to 50, filter false positives and inspect the earlier spending mean.
 3. Change the recovery slider to see why the largest catch count can lose on value. The slider leaves the ranking unchanged.
+
+## What if the objective is the value at risk?
+
+A [separate experiment](VALUE.md) on ten additional streams held the model and review budget fixed. Ranking by a value proxy instead of model score raised the mean share of synthetic fraud amount reviewed from **70.89% to 76.28%**, at the expense of 7.2 fewer detections per 600 reviews. [Reprice the queues](https://ji-samarth.github.io/fraudlens/value.html) to see how the result depends on assumed recovery and false-alarm costs. These figures describe synthetic data, with no observed financial savings.
 4. Use the independent evaluation at the bottom to compare models after removing artificial amount spikes or increasing terminal compromises.
 
 ```mermaid

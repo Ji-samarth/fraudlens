@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FraudLens · Review economics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;font:16px/1.5 system-ui,sans-serif;color:#132940;font-variant-numeric:tabular-nums}header{background:#10263b;color:white}main,nav{width:min(1040px,92%);margin:auto}nav,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}nav{padding:18px 0}nav b{font-size:21px;letter-spacing:-.8px}nav b:before{content:'◈';margin-right:10px;color:#69e3c9}a{color:inherit;font-size:14px}main{padding:34px 0}h1,h2,p{margin:0}h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.4px}h2{font-size:19px}p,label,small{color:#52657a;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:20px}article,section{padding:24px;border-radius:16px;background:white;border:1px solid #dbe2ea;min-width:0}article:first-child{background:#085e56;color:white}article:first-child p,article:first-child small{color:#d2faf4}strong{display:block;font-size:36px;letter-spacing:-1px;margin:8px 0}input{accent-color:#08796d;width:100%;margin:8px 0}label{display:block}output{float:right;font-weight:700;color:#08685d}section{margin:18px 0}button{border:1px solid #c0d0dd;background:white;color:#132940;border-radius:8px;cursor:pointer;font-weight:600;padding:8px 13px}.chart{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:16px}.bar{height:140px;background:linear-gradient(transparent calc(var(--zero) - 1px),#a3b4c5 var(--zero),transparent calc(var(--zero) + 1px));position:relative}.bar span{position:absolute;width:65%;left:17.5%;border-radius:3px}.chart div{text-align:center;font-size:13px}.scroll{overflow:auto}table{border-collapse:collapse;text-align:right;width:100%;margin:12px 0;font-size:14px}td,th{padding:11px 7px;border-bottom:1px solid #e4ebf1}th:first-child{text-align:left}tbody tr:last-child{background:#e2f6ee}.tag{font-size:13px;color:#08685d;font-weight:650}footer{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+@media(max-width:690px){.grid{grid-template-columns:1fr;gap:12px}section,article{padding:16px}main{padding:18px 0}.chart{gap:2px}.chart div{font-size:11px}table{min-width:510px}}
+</style>
+<header><nav><b>FraudLens</b><a href="./">← Review queue</a></nav></header>
+<main>
+<div class="tag">SYNTHETIC DATA &nbsp; / &nbsp; 10 STREAMS</div>
+<h1>What is a review worth?</h1>
+<p>Compare three ways to allocate 20 daily reviews. Each stream covers 30 days with a seven-day label delay.</p>
+<div class="grid">
+<article aria-live="polite"><small>Mean change in utility · value vs. score</small><strong id="gain">Loading…</strong><p id="wins"></p><p>On average, value ranking finds 7.2 fewer frauds and produces 7.2 more false alarms per stream.</p></article>
+<article><div class="row"><h2>Valuation assumptions</h2><button id="reset">Reset</button></div>
+<label>Fraud amount recovered <output for="rate" id="rateText"></output><input type="range" id="rate" min="0" max="100" step="5" value="50"></label>
+<label>Cost per false alarm <output for="cost" id="costText"></output><input type="range" id="cost" min="0" max="100" step="5" value="10"></label></article>
+</div>
+<section><h2>Change in utility by simulation</h2><p>Each bar compares the same transactions. Green shows a gain over score ranking. Orange shows a loss.</p>
+<div class="chart" id="chart"></div><p>Stream number · labels show rounded changes in thousands of simulated units.</p></section>
+<section><h2>Average results per 600 reviews</h2>
+<div class="scroll"><table><thead><tr><th>Rank by</th><th>Frauds found</th><th>False alarms</th><th>Fraud amount covered</th><th>Utility</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>Utility equals recovered fraud amount less 5 units per review and the cost of false alarms. Adjusting the sliders reprices fixed queues. It does not change the original ranking or retrain a model.</p></section>
+<footer><p>The simulator amplifies some amounts. These are hypothetical outcomes.</p><a href="https://github.com/Ji-samarth/fraudlens/blob/main/VALUE.md">Experiment design ↗</a></footer>
+</main>
+<script src="value-data.js"></script>
+<script src="value.js"></script>
+</html>
